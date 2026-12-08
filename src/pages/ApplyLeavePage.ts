@@ -1,6 +1,5 @@
 import type { Page } from '@playwright/test';
 import type { LeaveRequest } from '../models/LeaveRequest';
-import { getFutureBusinessDate } from '../utils/dateUtils';
 
 export class ApplyLeavePage {
   private readonly leaveTypeControl;
@@ -24,10 +23,12 @@ export class ApplyLeavePage {
       .first();
   }
 
-  async applyForLeave(daysAhead = 14): Promise<LeaveRequest> {
-    const leaveType = await this.selectAvailableLeaveType();
-    const fromDate = getFutureBusinessDate(daysAhead);
-    const toDate = fromDate;
+  async applyForLeave(
+    fromDate: string,
+    toDate: string,
+    requestedLeaveType = 'CAN - Personal',
+  ): Promise<LeaveRequest> {
+    const leaveType = await this.selectAvailableLeaveType(requestedLeaveType);
 
     await this.fromDateInput.fill(fromDate);
     await this.toDateInput.fill(toDate);
@@ -54,7 +55,7 @@ export class ApplyLeavePage {
     return this.successMessage.isVisible();
   }
 
-  private async selectAvailableLeaveType(): Promise<string> {
+  private async selectAvailableLeaveType(requestedLeaveType: string): Promise<string> {
     await this.leaveTypeControl.waitFor({ state: 'visible' });
 
     const tagName = await this.leaveTypeControl.evaluate((element) =>
@@ -77,13 +78,22 @@ export class ApplyLeavePage {
               !/^(select|choose)(\s|$)/i.test(option.label),
           ),
       );
-      const option = options[0];
-      if (!option) {
-        throw new Error('The Leave Type control has no available options.');
+      const selectedLabel = this.matchRequestedLeaveType(
+        options.map((option) => option.label),
+        requestedLeaveType,
+      );
+      if (!selectedLabel) {
+        throw new Error(
+          this.unavailableLeaveTypeMessage(
+            requestedLeaveType,
+            options.map((option) => option.label),
+          ),
+        );
       }
 
+      const option = options.find((candidate) => candidate.label === selectedLabel)!;
       await this.leaveTypeControl.selectOption(option.value);
-      return option.label;
+      return selectedLabel;
     }
 
     await this.leaveTypeControl.click();
@@ -92,15 +102,40 @@ export class ApplyLeavePage {
     const optionLabels = (await options.allTextContents())
       .map((label) => label.trim())
       .filter((label) => label && !/^(select|choose)(\s|$)/i.test(label));
-    for (const optionLabel of optionLabels) {
-      const option = this.page.getByRole('option', { name: optionLabel, exact: true });
-      if (await option.isEnabled()) {
-        await option.click();
-        return optionLabel;
-      }
+    const selectedLabel = this.matchRequestedLeaveType(optionLabels, requestedLeaveType);
+    if (!selectedLabel) {
+      throw new Error(this.unavailableLeaveTypeMessage(requestedLeaveType, optionLabels));
     }
 
-    throw new Error('The Leave Type menu did not expose an enabled option.');
+    const option = this.page.getByRole('option', { name: selectedLabel, exact: true });
+    if (!(await option.isEnabled())) {
+      throw new Error(this.unavailableLeaveTypeMessage(requestedLeaveType, optionLabels));
+    }
+    await option.click();
+    return selectedLabel;
+  }
+
+  private matchRequestedLeaveType(
+    options: string[],
+    requestedLeaveType: string,
+  ): string | undefined {
+    const normalizedRequested = requestedLeaveType.trim().toLocaleLowerCase();
+    const exactMatch = options.find(
+      (option) => option.toLocaleLowerCase() === normalizedRequested,
+    );
+    if (exactMatch) {
+      return exactMatch;
+    }
+
+    const partialMatches = options.filter((option) =>
+      option.toLocaleLowerCase().includes(normalizedRequested),
+    );
+    return partialMatches.length === 1 ? partialMatches[0] : undefined;
+  }
+
+  private unavailableLeaveTypeMessage(requested: string, available: string[]): string {
+    const options = available.length > 0 ? available.join(', ') : 'none';
+    return `Requested leave type "${requested}" is not uniquely available. Available types: ${options}.`;
   }
 
   private extractRequestId(confirmation: string): string | undefined {

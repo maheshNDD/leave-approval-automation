@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import type { LeaveRequestCriteria } from '../models/LeaveRequest';
+import { formatEmployeeNameForSearch } from '../utils/employeeUtils';
 
 export class LeaveSearchPanel {
   private readonly searchButton;
@@ -16,12 +17,12 @@ export class LeaveSearchPanel {
     if (criteria.employeeName) {
       employeeNameFilterApplied = await this.fillIfPresent(
         /employee name|employee/i,
-        criteria.employeeName,
+        formatEmployeeNameForSearch(criteria.employeeName),
       );
     }
     if (requireEmployeeNameFilter && !employeeNameFilterApplied) {
       throw new Error(
-        'The manager leave search must expose an Employee Name filter when no request ID is available.',
+        'The manager leave search must expose an Employee Name filter.',
       );
     }
     await this.selectIfPresent(/leave type/i, criteria.leaveType);

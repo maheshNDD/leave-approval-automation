@@ -19,17 +19,33 @@ export class DashboardPage {
     await this.clickNavigationItem(/^leave (list|requests)$/i);
   }
 
+  async navigateToEmployeeEntitlements(): Promise<void> {
+    await this.openLeaveArea();
+    await this.page.getByText('Entitlements', { exact: true }).click();
+    await this.page
+      .getByRole('menuitem', { name: 'Employee Entitlements', exact: true })
+      .click();
+  }
+
   async navigateToMyLeave(): Promise<void> {
     await this.openLeaveArea();
     await this.clickNavigationItem(/^my leave$/i);
   }
 
   private async openLeaveArea(): Promise<void> {
-    if ((await this.leaveLink.count()) > 0) {
+    if (await this.leaveLink.isVisible()) {
       await this.leaveLink.click();
-    } else {
-      await this.leaveButton.click();
+      return;
     }
+
+    if (await this.leaveButton.isVisible()) {
+      await this.leaveButton.click();
+      return;
+    }
+
+    throw new Error(
+      'Leave navigation was not found. Verify that login succeeded and the app exposes a Leave link or button.',
+    );
   }
 
   private async clickNavigationItem(name: RegExp): Promise<void> {

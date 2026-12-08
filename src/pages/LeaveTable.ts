@@ -5,6 +5,7 @@ import type {
   LeaveTableRow,
 } from '../models/LeaveRequest';
 import { normalizeDate } from '../utils/dateUtils';
+import { employeeNameMatches } from '../utils/employeeUtils';
 
 interface LocatedLeaveRow extends LeaveTableRow {
   locator: Locator;
@@ -138,7 +139,7 @@ export class LeaveTable {
     const toDateMatches = request.toDate !== '' && request.toDate === normalizeDate(criteria.toDate);
     const employeeMatches =
       !criteria.employeeName ||
-      request.employeeName?.toLocaleLowerCase() === criteria.employeeName.toLocaleLowerCase() ||
+      employeeNameMatches(request.employeeName ?? '', criteria.employeeName) ||
       Boolean(criteria.requestId && request.requestId === criteria.requestId);
     const requestIdMatches = criteria.requestId
       ? request.requestId === criteria.requestId ||
@@ -149,13 +150,17 @@ export class LeaveTable {
                 criteria.employeeName.toLocaleLowerCase(),
           ))
       : true;
+    const statusMatches =
+      !criteria.status ||
+      request.status.toLocaleLowerCase().startsWith(criteria.status.toLocaleLowerCase());
 
     return (
       leaveTypeMatches &&
       fromDateMatches &&
       toDateMatches &&
       employeeMatches &&
-      requestIdMatches
+      requestIdMatches &&
+      statusMatches
     );
   }
 }

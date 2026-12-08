@@ -7,15 +7,17 @@ export interface AppConfig {
   baseUrl: string;
   employeeUsername: string;
   employeePassword: string;
+  employeeName: string;
   managerUsername: string;
   managerPassword: string;
-  employeeName?: string;
+  leaveType: string;
 }
 
 const REQUIRED_ENVIRONMENT_VARIABLES = [
   'BASE_URL',
   'EMPLOYEE_USERNAME',
   'EMPLOYEE_PASSWORD',
+  'EMPLOYEE_NAME',
   'MANAGER_USERNAME',
   'MANAGER_PASSWORD',
 ] as const;
@@ -46,8 +48,9 @@ export function getAppConfig(): AppConfig {
     baseUrl: parsedUrl.toString(),
     employeeUsername: process.env.EMPLOYEE_USERNAME!.trim(),
     employeePassword: process.env.EMPLOYEE_PASSWORD!,
+    employeeName: process.env.EMPLOYEE_NAME!.trim(),
     managerUsername: process.env.MANAGER_USERNAME!.trim(),
     managerPassword: process.env.MANAGER_PASSWORD!,
-    employeeName: process.env.EMPLOYEE_NAME?.trim() || undefined,
+    leaveType: process.env.LEAVE_TYPE?.trim() || 'CAN - Personal',
   };
 }

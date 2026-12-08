@@ -19,13 +19,17 @@ npx playwright install chromium
 Copy-Item .env.example .env
 ```
 
-Set `BASE_URL`, `EMPLOYEE_USERNAME`, `EMPLOYEE_PASSWORD`, `MANAGER_USERNAME`,
-and `MANAGER_PASSWORD` in the local `.env` file. Never commit `.env` or put
-credentials in source code. `EMPLOYEE_NAME` is optional: it is only needed if
-the application does not populate the employee name from the leave table or
-profile. If the UI exposes neither a request ID nor an employee name on the
-matching row, the framework will fail closed rather than approving an
-unverifiable request.
+Set `BASE_URL`, `EMPLOYEE_USERNAME`, `EMPLOYEE_PASSWORD`, `EMPLOYEE_NAME`,
+`MANAGER_USERNAME`, and `MANAGER_PASSWORD` in the local `.env` file. The
+employee name is required so the manager workflow always searches by employee
+name, even when a request ID is also available. Never commit `.env` or put
+credentials in source code. If the UI does not expose an Employee Name search
+filter or the request cannot be uniquely identified, the framework fails
+closed rather than approving an unverifiable request.
+
+`LEAVE_TYPE` selects the requested leave type and defaults to `CAN - Personal`. The
+application must offer that type (or one unambiguous option containing that
+name); otherwise the test fails before submitting the request.
 
 ## Run
 
@@ -89,10 +93,12 @@ tsconfig.json
   uses employee name, leave type, and exact dates. Matching is fail-closed:
   missing identity fields, a conflicting request ID, or multiple matching rows
   fail rather than assuming the newest row is the test's request.
-- Leave type is selected from the application's available options. Dates are
-  generated at runtime as a future weekday and stored in ISO format.
-- A CI retry uses a later weekly date offset so a retry does not intentionally
-  recreate the same employee/type/date request from the previous attempt.
+- The configured leave type is matched against the application's available
+  options. The E2E workflow applies leave from `2026-12-19` through
+  `2026-12-21`; dates are stored in ISO format.
+- The E2E workflow captures the employee's entitlement balance before applying
+  leave, verifies it decreases by one day after approval, cancels the approved
+  request for cleanup, and confirms the balance is restored for the next run.
 - Playwright locator auto-waiting and condition-based waits are used; no fixed
   sleeps are present.
 - Structured logs contain workflow events and non-sensitive request details;

@@ -6,8 +6,8 @@ export class LoginPage {
   private readonly loginButton;
 
   constructor(private readonly page: Page) {
-    this.usernameInput = page.getByLabel(/username|user name|email/i);
-    this.passwordInput = page.getByLabel(/password/i);
+    this.usernameInput = page.getByRole('textbox', { name: /username|user name|email/i });
+    this.passwordInput = page.getByRole('textbox', { name: /password/i });
     this.loginButton = page.getByRole('button', { name: /^(log in|login|sign in)$/i });
   }
 
@@ -15,7 +15,9 @@ export class LoginPage {
     await this.usernameInput.fill(username);
     await this.passwordInput.fill(password);
     await this.loginButton.click();
-    await this.page.waitForLoadState('domcontentloaded');
+    await this.page
+      .getByRole('navigation', { name: 'Sidepanel' })
+      .waitFor({ state: 'visible' });
   }
 
   async logout(): Promise<void> {

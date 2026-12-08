@@ -13,10 +13,7 @@ export class LeaveRequestsPage {
   }
 
   async searchRequest(criteria: LeaveRequestCriteria): Promise<void> {
-    await this.searchPanel.searchRequest(
-      criteria,
-      Boolean(criteria.employeeName && !criteria.requestId),
-    );
+    await this.searchPanel.searchRequest(criteria, true);
   }
 
   async approveRequest(criteria: LeaveRequestCriteria): Promise<void> {
